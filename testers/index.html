@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tester Quota | Entercore Studios</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0b0d">
+<link rel="icon" type="image/png" href="../logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0b0d;--panel:#151518;--line:#2a2a30;--ink:#f4f4f2;--mute:#a6a6ad;--gold:#ffd23a;--afk:#6b6b76;--good:#5fd38a;--bad:#ff7a6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+h1,h2{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,7vw,52px)}h2{font-size:20px}
+a{color:var(--gold)}a:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:3px}
+header{border-bottom:1px solid var(--line)}
+header div,main{max-width:860px;margin:0 auto;padding:12px 16px}
+header div{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header img{height:44px;display:block;border-radius:6px}
+main{padding-top:32px;padding-bottom:64px;display:grid;gap:32px}
+.mute{color:var(--mute)}p{margin:0}
+label{display:block;font-weight:600;margin-bottom:6px}
+select{width:100%;min-height:48px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 14px;font:inherit}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:999px;font-weight:800;text-decoration:none;background:var(--gold);color:#111}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.big{font:400 44px/1 "Bowlby One",Impact,sans-serif;font-variant-numeric:tabular-nums}
+.big small{font:600 16px Inter,sans-serif;color:var(--mute)}
+.bar{height:14px;border-radius:7px;background:#26262c;display:flex;overflow:hidden}
+.bar i{display:block;height:100%}.a{background:var(--gold)}.k{background:var(--afk)}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px}
+.status{font-weight:800}.ok{color:var(--good)}.no{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:10px 6px;border-bottom:1px solid var(--line)}th{font-size:14px;color:var(--mute);font-weight:600}
+th:first-child,td:first-child{text-align:left}
+ol{margin:0;padding-left:22px}
+#me{gap:16px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div><a href="../" aria-label="Entercore Studios home"><img src="../logo.png" alt="Entercore Studios"></a><a href="https://www.roblox.com/games/72443679325090/Basketball-Evolution">Play the game</a></div></header>
+<main>
+	<div><h1>Tester quota</h1><p class="mute" id="week">Loading this week…</p></div>
+	<p id="msg" class="card" hidden></p>
+	<div id="pick" hidden><label for="who">Your Roblox name</label><select id="who"></select></div>
+	<div id="me" hidden>
+		<div class="two">
+			<section class="card"><h2>Today</h2><div class="big"><span id="tp"></span> <small>min played</small></div><div class="bar" id="tb"></div><div class="key"><span><i class="a"></i><span id="ta"></span> active</span><span><i class="k"></i><span id="tk"></span> AFK</span></div></section>
+			<section class="card"><h2>This week</h2><div class="big"><span id="wa"></span><small> active min</small></div><div class="bar"><i class="a" id="wb"></i></div><p id="wt"></p><p id="wl"></p></section>
+		</div>
+		<p class="card status" id="verdict"></p>
+		<section class="card"><h2>Last 14 days</h2><table><thead><tr><th>Day</th><th>Played</th><th>Active</th><th>AFK</th><th>Logs</th></tr></thead><tbody id="days"></tbody></table></section>
+	</div>
+	<section class="card"><h2>Send a log</h2><p>Logs go in Discord with <b>/log</b>. Fill in the bug, or feedback if you didn't find one, how long you played, and proof.</p><p><a class="btn" id="disc" href="https://discord.gg/ejTef3rQmz">Open Discord</a></p></section>
+	<section class="card"><h2>Missed quotas</h2><p class="mute">These never wear off.</p><ol><li>Strike</li><li>Suspended from testing for 1 week</li><li>Removed from testers for good</li></ol></section>
+	<p class="mute" id="upd"></p>
+</main>
+<script>
+const $=id=>document.getElementById(id),TZ='America/Chicago',min=s=>Math.floor(s/60);
+const when=ms=>new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(ms);
+const key=ms=>new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(ms);
+let D;
+function say(t){$('msg').textContent=t;$('msg').hidden=false}
+function show(){
+	const t=D.testers.find(x=>x.name===$('who').value);$('me').hidden=!t;$('me').style.display=t?'grid':'none';if(!t)return;
+	try{localStorage.setItem('tester',t.name)}catch(e){}
+	const d=t.days[key(Date.now())]||{a:0,k:0,l:0},all=d.a+d.k,ta=min(all)-min(d.k);
+	$('tp').textContent=min(all);$('ta').textContent=ta+' min';$('tk').textContent=min(d.k)+' min';
+	$('tb').innerHTML=all?`<i class="a" style="width:${d.a/all*100}%"></i><i class="k" style="width:${d.k/all*100}%"></i>`:'';
+	$('wa').textContent=min(t.a)+'/'+D.minutes;$('wb').style.width=Math.min(100,t.a/60/D.minutes*100)+'%';
+	$('wt').textContent=min(t.k)+' min AFK (doesn\'t count)';$('wl').textContent='Logs: '+t.logs+'/1';
+	const need=[];if(t.a<D.minutes*60)need.push(Math.ceil(D.minutes-t.a/60)+' more active min');if(t.logs<1)need.push('1 log with proof');
+	const v=$('verdict');v.className='card status '+(t.suspended||!t.passed?'no':'ok');
+	v.textContent=t.suspended?'Suspended this week':t.passed?'Quota done this week':'Still need: '+need.join(' and ');
+	const rows=[];const noon=new Date(key(Date.now())+'T18:00:00Z').getTime();
+	for(let i=0;i<14;i++){const ms=noon-i*864e5,x=t.days[key(ms)];if(!x)continue;
+		rows.push(`<tr><td>${i?new Intl.DateTimeFormat('en-US',{timeZone:TZ,weekday:'short',month:'short',day:'numeric'}).format(ms):'Today'}</td><td>${min(x.a+x.k)}m</td><td>${min(x.a+x.k)-min(x.k)}m</td><td>${min(x.k)}m</td><td>${x.l}</td></tr>`)}
+	$('days').innerHTML=rows.join('')||'<tr><td colspan="5" class="mute">No time yet</td></tr>';
+}
+async function load(){
+	try{
+		const r=await fetch('https://raw.githubusercontent.com/EntercoreStudios/EntercoreStudios.github.io/quota-data/testers.json?t='+Math.floor(Date.now()/6e4));
+		if(!r.ok)throw 0;D=await r.json();
+	}catch(e){$('week').textContent='';return say('Couldn\'t load the times right now. Use /quota in Discord instead.')}
+	if(!D.updated){$('week').textContent='Every week, Sunday 10 PM to Sunday 10 PM Central';return say('Not running yet. Times show up here once the bot is set up.')}
+	$('week').textContent=D.week.counts?'Ends '+when(D.week.end):'Practice week. The first one that counts starts '+when(D.first);
+	$('upd').textContent='Last updated '+when(D.updated)+'. Times update about every 15 minutes while the bot is on.';
+	if(D.logUrl)$('disc').href=D.logUrl;
+	if(!D.testers.length)return say('No testers linked yet. Use /linkroblox in Discord to show up here.');
+	const w=$('who');let old='';try{old=localStorage.getItem('tester')||''}catch(e){}
+	w.replaceChildren(new Option('Pick your name',''),...D.testers.map(t=>new Option(t.name,t.name)));
+	if(D.testers.some(t=>t.name===old))w.value=old;
+	w.onchange=show;$('pick').hidden=false;show();
+}
+$('me').style.display='none';load();
+</script>
+</body>
+</html>
